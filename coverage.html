@@ -1,0 +1,2032 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>dish: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">go.vxn.dev/dish/cmd/dish/cli.go (100.0%)</option>
+				
+				<option value="file1">go.vxn.dev/dish/cmd/dish/main.go (95.2%)</option>
+				
+				<option value="file2">go.vxn.dev/dish/cmd/dish/runner.go (97.0%)</option>
+				
+				<option value="file3">go.vxn.dev/dish/pkg/alert/alerter.go (80.0%)</option>
+				
+				<option value="file4">go.vxn.dev/dish/pkg/alert/api.go (95.7%)</option>
+				
+				<option value="file5">go.vxn.dev/dish/pkg/alert/discord.go (95.0%)</option>
+				
+				<option value="file6">go.vxn.dev/dish/pkg/alert/formatter.go (100.0%)</option>
+				
+				<option value="file7">go.vxn.dev/dish/pkg/alert/notifier.go (98.1%)</option>
+				
+				<option value="file8">go.vxn.dev/dish/pkg/alert/pushgateway.go (89.3%)</option>
+				
+				<option value="file9">go.vxn.dev/dish/pkg/alert/telegram.go (100.0%)</option>
+				
+				<option value="file10">go.vxn.dev/dish/pkg/alert/transport.go (93.5%)</option>
+				
+				<option value="file11">go.vxn.dev/dish/pkg/alert/url.go (100.0%)</option>
+				
+				<option value="file12">go.vxn.dev/dish/pkg/alert/webhook.go (95.0%)</option>
+				
+				<option value="file13">go.vxn.dev/dish/pkg/config/config.go (100.0%)</option>
+				
+				<option value="file14">go.vxn.dev/dish/pkg/logger/console_logger.go (100.0%)</option>
+				
+				<option value="file15">go.vxn.dev/dish/pkg/logger/logger.go (100.0%)</option>
+				
+				<option value="file16">go.vxn.dev/dish/pkg/netrunner/runner.go (86.4%)</option>
+				
+				<option value="file17">go.vxn.dev/dish/pkg/netrunner/runner_posix.go (72.7%)</option>
+				
+				<option value="file18">go.vxn.dev/dish/pkg/socket/cache.go (87.5%)</option>
+				
+				<option value="file19">go.vxn.dev/dish/pkg/socket/fetch.go (79.2%)</option>
+				
+				<option value="file20">go.vxn.dev/dish/pkg/socket/socket.go (90.5%)</option>
+				
+				<option value="file21">go.vxn.dev/dish/pkg/socket/utils.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import "fmt"
+
+func printHelp() <span class="cov8" title="1">{
+        fmt.Print("Usage: dish [FLAGS] SOURCE\n\n")
+        fmt.Print("A lightweight, one-shot socket checker\n\n")
+        fmt.Println("SOURCE must be a file path leading to a JSON file with a list of sockets to be checked or a URL leading to a remote JSON API from which the list of sockets can be retrieved")
+        fmt.Println("Use the `-h` flag for a list of available flags")
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package main implements a simple, one-shot monitoring tool which checks the provided target endpoints or sockets
+// and reports the results to the configured channels (if any).
+package main
+
+import (
+        "errors"
+        "flag"
+        "fmt"
+        "io"
+        "os"
+
+        "go.vxn.dev/dish/pkg/alert"
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+func run(fs *flag.FlagSet, args []string, _, stderr io.Writer) int <span class="cov8" title="1">{
+        cfg, err := config.NewConfig(fs, args)
+        if err != nil </span><span class="cov8" title="1">{
+                // If the error is caused due to no source being provided, print help
+                if errors.Is(err, config.ErrNoSourceProvided) </span><span class="cov8" title="1">{
+                        printHelp()
+                        return 1
+                }</span>
+                // Otherwise, print the error
+                <span class="cov8" title="1">fmt.Fprintln(stderr, "error loading config:", err) //nolint:errcheck
+                return 2</span>
+        }
+
+        <span class="cov8" title="1">logger := logger.NewConsoleLogger(cfg.Verbose, nil)
+        logger.Info("dish run: started")
+
+        // Run tests on sockets
+        res, err := runTests(cfg, logger)
+        if err != nil </span><span class="cov8" title="1">{
+                logger.Error(err)
+                return 3
+        }</span>
+
+        // Submit results and alerts
+        <span class="cov8" title="1">alerter := alert.NewAlerter(logger)
+        alerter.HandleAlerts(res.messengerText, res.results, res.failedCount, cfg)
+
+        if res.failedCount &gt; 0 </span><span class="cov8" title="1">{
+                logger.Warn("dish run: some tests failed:\n", res.messengerText)
+                return 4
+        }</span>
+
+        <span class="cov8" title="1">logger.Info("dish run: all tests ok")
+        return 0</span>
+}
+
+func main() <span class="cov0" title="0">{
+        os.Exit(run(flag.CommandLine, os.Args[1:], os.Stdout, os.Stderr))
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package main
+
+import (
+        "fmt"
+        "sync"
+
+        "go.vxn.dev/dish/pkg/alert"
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+        "go.vxn.dev/dish/pkg/netrunner"
+        "go.vxn.dev/dish/pkg/socket"
+)
+
+// testResults holds the overall results of all socket checks combined.
+type testResults struct {
+        messengerText string
+        results       *alert.Results
+        failedCount   int
+}
+
+// fanInChannels collects results from multiple goroutines.
+func fanInChannels(channels ...chan socket.Result) &lt;-chan socket.Result <span class="cov8" title="1">{
+        var wg sync.WaitGroup
+        out := make(chan socket.Result)
+
+        // Start a goroutine for each channel
+        for _, channel := range channels </span><span class="cov8" title="1">{
+                wg.Add(1)
+                go func(ch &lt;-chan socket.Result) </span><span class="cov8" title="1">{
+                        defer wg.Done()
+                        for result := range ch </span><span class="cov8" title="1">{
+                                // Forward the result to the output channel
+                                out &lt;- result
+                        }</span>
+                }(channel)
+        }
+
+        // Close the output channel once all workers are done
+        <span class="cov8" title="1">go func() </span><span class="cov8" title="1">{
+                wg.Wait()
+                close(out)
+        }</span>()
+
+        <span class="cov8" title="1">return out</span>
+}
+
+// runTests orchestrates the process of checking of a list of sockets. It fetches the socket list, runs socket checks, collects results and returns them.
+func runTests(cfg *config.Config, logger logger.Logger) (*testResults, error) <span class="cov8" title="1">{
+        // Load socket list to run tests on
+        list, err := socket.FetchSocketList(cfg, logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("error loading socket list: %w", err)
+        }</span>
+
+        // Print loaded sockets if flag is set in cfg
+        <span class="cov8" title="1">if cfg.Verbose </span><span class="cov0" title="0">{
+                socket.PrintSockets(list, logger)
+        }</span>
+
+        <span class="cov8" title="1">testResults := &amp;testResults{
+                messengerText: "",
+                results:       &amp;alert.Results{Map: make(map[string]bool)},
+                failedCount:   0,
+        }
+
+        var (
+                // A slice of channels needs to be used here so that each goroutine has its own channel which it then closes upon performing the socket check. One shared channel for all goroutines would not work as it would not be clear which goroutine should close the channel.
+                channels = make([](chan socket.Result), len(list.Sockets))
+
+                wg sync.WaitGroup
+                i  int
+        )
+
+        // Start goroutines for each socket test
+        for _, sock := range list.Sockets </span><span class="cov8" title="1">{
+                wg.Add(1)
+                channels[i] = make(chan socket.Result)
+
+                go netrunner.RunSocketTest(sock, channels[i], &amp;wg, cfg, logger)
+                i++
+        }</span>
+
+        // Merge channels into one
+        <span class="cov8" title="1">results := fanInChannels(channels...)
+        wg.Wait()
+
+        // Collect results
+        for result := range results </span><span class="cov8" title="1">{
+                if !result.Passed || result.Error != nil </span><span class="cov8" title="1">{
+                        testResults.failedCount++
+                }</span>
+                <span class="cov8" title="1">if !result.Passed || cfg.TextNotifySuccess </span><span class="cov8" title="1">{
+                        testResults.messengerText += alert.FormatMessengerText(result)
+                }</span>
+                <span class="cov8" title="1">testResults.results.Map[result.Socket.ID] = result.Passed</span>
+        }
+
+        <span class="cov8" title="1">return testResults, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">// Package alert provides functionality to handle alert and result submission
+// to different text (e.g. Telegram) and machine (e.g. webhooks) integration channels.
+package alert
+
+import (
+        "net/http"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+// alerter provides a centralized method of alerting the configured channels with the results of the performed checks
+// while hiding implementation details of the channels.
+type alerter struct {
+        logger logger.Logger
+}
+
+// NewAlerter returns a new instance of alerter using the provided logger.
+func NewAlerter(l logger.Logger) *alerter <span class="cov8" title="1">{
+        if l == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return &amp;alerter{
+                logger: l,
+        }</span>
+}
+
+// HandleAlerts notifies all configured channels with either the provided message (if text channel) or the structured results (if machine channel).
+func (a *alerter) HandleAlerts(messengerText string, results *Results, failedCount int, config *config.Config) <span class="cov8" title="1">{
+        if results == nil || config == nil </span><span class="cov8" title="1">{
+                return
+        }</span>
+
+        <span class="cov8" title="1">notifier := NewNotifier(http.DefaultClient, config, a.logger)
+        if err := notifier.SendChatNotifications(messengerText, failedCount); err != nil </span><span class="cov0" title="0">{
+                a.logger.Errorf("some error(s) encountered when sending chat notifications: \n%v", err)
+        }</span>
+        <span class="cov8" title="1">if err := notifier.SendMachineNotifications(results, failedCount); err != nil </span><span class="cov0" title="0">{
+                a.logger.Errorf("some error(s) encountered when sending machine notifications: \n%v", err)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package alert
+
+import (
+        "bytes"
+        "encoding/json"
+        "fmt"
+        "net/http"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+type apiSender struct {
+        httpClient    HTTPClient
+        url           string
+        headerName    string
+        headerValue   string
+        verbose       bool
+        notifySuccess bool
+        logger        logger.Logger
+}
+
+func NewAPISender(httpClient HTTPClient, config *config.Config, logger logger.Logger) (*apiSender, error) <span class="cov8" title="1">{
+        parsedURL, err := parseAndValidateURL(config.ApiURL, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;apiSender{
+                httpClient:    httpClient,
+                url:           parsedURL.String(),
+                headerName:    config.ApiHeaderName,
+                headerValue:   config.ApiHeaderValue,
+                verbose:       config.Verbose,
+                notifySuccess: config.MachineNotifySuccess,
+                logger:        logger,
+        }, nil</span>
+}
+
+func (s *apiSender) send(m *Results, failedCount int) error <span class="cov8" title="1">{
+        // If no checks failed and success should not be notified, there is nothing to send
+        if failedCount == 0 &amp;&amp; !s.notifySuccess </span><span class="cov8" title="1">{
+                s.logger.Debug("no sockets failed, nothing will be sent to remote API")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">jsonData, err := json.Marshal(m)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to marshal JSON: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">bodyReader := bytes.NewReader(jsonData)
+
+        s.logger.Debugf("prepared remote API data: %s", string(jsonData))
+
+        // If custom header &amp; value is provided (mostly used for auth purposes), include it in the request
+        opts := []func(*submitOptions){}
+        if s.headerName != "" &amp;&amp; s.headerValue != "" </span><span class="cov8" title="1">{
+                opts = append(opts, withHeader(s.headerName, s.headerValue))
+        }</span>
+
+        <span class="cov8" title="1">res, err := handleSubmit(s.httpClient, http.MethodPost, s.url, bodyReader, opts...)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error pushing results to remote API: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">err = handleRead(res, s.logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">s.logger.Info("results pushed to remote API")
+
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package alert
+
+import (
+        "bytes"
+        "encoding/json"
+        "fmt"
+        "net/http"
+        "strings"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+const discordMessageTitle = "📡 **dish run results**:"
+
+type discordSender struct {
+        botToken      string
+        channelID     string
+        httpClient    HTTPClient
+        logger        logger.Logger
+        notifySuccess bool
+        url           string
+}
+
+type discordMessagePayload struct {
+        Content string `json:"content"`
+        Flags   int    `json:"flags,omitempty"`
+}
+
+const (
+        discordBaseURL      = "https://discord.com/api/v10"
+        discordMessagesPath = "/channels/%s/messages"
+        discordMessagesURL  = discordBaseURL + discordMessagesPath
+)
+
+func NewDiscordSender(httpClient HTTPClient, config *config.Config, logger logger.Logger) (ChatNotifier, error) <span class="cov8" title="1">{
+        parsedURL, err := parseAndValidateURL(fmt.Sprintf(discordMessagesURL, strings.TrimSpace(config.DiscordChannelID)), nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return &amp;discordSender{
+                botToken:      config.DiscordBotToken,
+                channelID:     config.DiscordChannelID,
+                httpClient:    httpClient,
+                logger:        logger,
+                notifySuccess: config.TextNotifySuccess,
+                url:           parsedURL.String(),
+        }, nil</span>
+}
+
+func (s *discordSender) send(message string, failedCount int) error <span class="cov8" title="1">{
+        // If no checks failed and success should not be notified, there is nothing to send
+        if failedCount == 0 &amp;&amp; !s.notifySuccess </span><span class="cov8" title="1">{
+                s.logger.Debug("no sockets failed, nothing will be sent to Telegram")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">payload := discordMessagePayload{
+                Content: FormatMessengerTextWithHeader(discordMessageTitle, message),
+                Flags:   4, // Suppress embedded links in the message
+        }
+        body, err := json.Marshal(payload)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("error submitting discord alert: %w ", err)
+        }</span>
+
+        <span class="cov8" title="1">resp, err := handleSubmit(s.httpClient, http.MethodPost, s.url, bytes.NewBuffer(body), func(o *submitOptions) </span><span class="cov8" title="1">{
+                o.headers["Authorization"] = "Bot " + strings.TrimSpace(s.botToken)
+        }</span>)
+        <span class="cov8" title="1">if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error submitting discord alert: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">err = handleRead(resp, s.logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error submitting discord alert: non-success status code: %d", resp.StatusCode)
+        }</span>
+
+        <span class="cov8" title="1">s.logger.Debug("discord message sent")
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package alert
+
+import (
+        "fmt"
+
+        "go.vxn.dev/dish/pkg/socket"
+)
+
+func FormatMessengerText(result socket.Result) string <span class="cov8" title="1">{
+        status := "failed"
+        if result.Passed </span><span class="cov8" title="1">{
+                status = "success"
+        }</span>
+
+        <span class="cov8" title="1">text := fmt.Sprintf("• %s:%d", result.Socket.Host, result.Socket.Port)
+
+        if result.Socket.PathHTTP != "" </span><span class="cov8" title="1">{
+                text += result.Socket.PathHTTP
+        }</span>
+
+        <span class="cov8" title="1">text += " -- " + status
+
+        if status == "failed" </span><span class="cov8" title="1">{
+                text += " \u274C" // ❌
+                text += " -- "
+                text += result.Error.Error()
+        }</span> else<span class="cov8" title="1"> {
+                text += " \u2705" // ✅
+        }</span>
+
+        <span class="cov8" title="1">text += "\n"
+
+        return text</span>
+}
+
+func FormatMessengerTextWithHeader(header, body string) string <span class="cov8" title="1">{
+        return header + "\n\n" + body
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package alert
+
+import (
+        "errors"
+        "io"
+        "net/http"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+type Results struct {
+        Map map[string]bool `json:"dish_results"`
+}
+
+type ChatNotifier interface {
+        send(string, int) error
+}
+
+type MachineNotifier interface {
+        send(*Results, int) error
+}
+
+type notifier struct {
+        verbose          bool
+        chatNotifiers    []ChatNotifier
+        machineNotifiers []MachineNotifier
+        logger           logger.Logger
+}
+
+type HTTPClient interface {
+        Do(req *http.Request) (*http.Response, error)
+        Get(url string) (*http.Response, error)
+        Post(url string, contentType string, body io.Reader) (*http.Response, error)
+}
+
+// NewNotifier creates a new instance of notifier. Based on the flags used, it spawns new instances of ChatNotifiers (e.g. Telegram) and MachineNotifiers (e.g. Webhooks) and stores them on the notifier struct to be used for alert notifications.
+func NewNotifier(httpClient HTTPClient, config *config.Config, logger logger.Logger) *notifier <span class="cov8" title="1">{
+        if logger == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">if config == nil </span><span class="cov8" title="1">{
+                logger.Error("nil pointer to config")
+                return nil
+        }</span>
+
+        // Set chat integrations to be notified (e.g. Telegram)
+        <span class="cov8" title="1">notificationSenders := make([]ChatNotifier, 0)
+
+        // Telegram
+        if config.TelegramBotToken != "" &amp;&amp; config.TelegramChatID != "" </span><span class="cov8" title="1">{
+                notificationSenders = append(notificationSenders, NewTelegramSender(httpClient, config, logger))
+        }</span>
+
+        // Set machine interface integrations to be notified (e.g. Webhooks)
+        <span class="cov8" title="1">payloadSenders := make([]MachineNotifier, 0)
+
+        // Remote API
+        if config.ApiURL != "" </span><span class="cov8" title="1">{
+                apiSender, err := NewAPISender(httpClient, config, logger)
+                if err != nil </span><span class="cov8" title="1">{
+                        logger.Error("error creating new remote API sender: ", err)
+                }</span> else<span class="cov8" title="1"> {
+                        payloadSenders = append(payloadSenders, apiSender)
+                }</span>
+        }
+
+        // Webhooks
+        <span class="cov8" title="1">if config.WebhookURL != "" </span><span class="cov8" title="1">{
+                webhookSender, err := NewWebhookSender(httpClient, config, logger)
+                if err != nil </span><span class="cov8" title="1">{
+                        logger.Error("error creating new webhook sender: ", err)
+                }</span> else<span class="cov8" title="1"> {
+                        payloadSenders = append(payloadSenders, webhookSender)
+                }</span>
+        }
+
+        // Pushgateway
+        <span class="cov8" title="1">if config.PushgatewayURL != "" </span><span class="cov8" title="1">{
+                pgwSender, err := NewPushgatewaySender(httpClient, config, logger)
+                if err != nil </span><span class="cov8" title="1">{
+                        logger.Error("error creating new Pushgateway sender:", err)
+                }</span> else<span class="cov8" title="1"> {
+                        payloadSenders = append(payloadSenders, pgwSender)
+                }</span>
+        }
+
+        // Discord
+        <span class="cov8" title="1">if config.DiscordChannelID != "" &amp;&amp; config.DiscordBotToken != "" </span><span class="cov8" title="1">{
+                discordSender, err := NewDiscordSender(httpClient, config, logger)
+                if err != nil </span><span class="cov0" title="0">{
+                        logger.Error("error creating new Discord sender:", err)
+                }</span> else<span class="cov8" title="1"> {
+                        notificationSenders = append(notificationSenders, discordSender)
+                }</span>
+        }
+
+        <span class="cov8" title="1">return &amp;notifier{
+                verbose:          config.Verbose,
+                chatNotifiers:    notificationSenders,
+                machineNotifiers: payloadSenders,
+                logger:           logger,
+        }</span>
+}
+
+func (n *notifier) SendChatNotifications(m string, failedCount int) error <span class="cov8" title="1">{
+        var errs []error
+
+        if len(n.chatNotifiers) == 0 </span><span class="cov8" title="1">{
+                n.logger.Debug("no chat notification receivers configured, no notifications will be sent")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">for _, sender := range n.chatNotifiers </span><span class="cov8" title="1">{
+                if err := sender.send(m, failedCount); err != nil </span><span class="cov8" title="1">{
+                        n.logger.Errorf("failed to send notification using %T: %v", sender, err)
+                        errs = append(errs, err)
+                }</span>
+        }
+
+        <span class="cov8" title="1">if len(errs) &gt; 0 </span><span class="cov8" title="1">{
+                return errors.Join(errs...)
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (n *notifier) SendMachineNotifications(m *Results, failedCount int) error <span class="cov8" title="1">{
+        var errs []error
+
+        if len(n.machineNotifiers) == 0 </span><span class="cov8" title="1">{
+                n.logger.Debug("no machine interface payload receivers configured, no notifications will be sent")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">for _, sender := range n.machineNotifiers </span><span class="cov8" title="1">{
+                if err := sender.send(m, failedCount); err != nil </span><span class="cov8" title="1">{
+                        n.logger.Errorf("failed to send notification using %T: %v", sender, err)
+                        errs = append(errs, err)
+                }</span>
+        }
+
+        <span class="cov8" title="1">if len(errs) &gt; 0 </span><span class="cov8" title="1">{
+                return errors.Join(errs...)
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package alert
+
+import (
+        "bytes"
+        "fmt"
+        "net/http"
+        "text/template"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+const (
+        // jobName is the name of the Prometheus job used for dish results
+        jobName = "dish_results"
+)
+
+// messageTemplate is a template used for the Pushgateway message generated by the createMessage method.
+var messageTemplate = `
+#HELP failed sockets registered by dish
+#TYPE dish_failed_count counter
+dish_failed_count {{ .FailedCount }}
+
+`
+
+// messageData is a struct used to store Pushgateway message template variables.
+type messageData struct {
+        FailedCount int
+}
+
+type pushgatewaySender struct {
+        httpClient    HTTPClient
+        url           string
+        instanceName  string
+        verbose       bool
+        notifySuccess bool
+        tmpl          *template.Template
+        logger        logger.Logger
+}
+
+// NewPushgatewaySender validates the provided URL, prepares and parses a message template to be used for alerting and returns a new pushgatewaySender struct with the provided attributes.
+func NewPushgatewaySender(httpClient HTTPClient, config *config.Config, logger logger.Logger) (*pushgatewaySender, error) <span class="cov8" title="1">{
+        parsedURL, err := parseAndValidateURL(config.PushgatewayURL, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        // Prepare and parse the message template to be used when pushing results
+        <span class="cov8" title="1">tmpl, err := template.New("pushgatewayMessage").Parse(messageTemplate)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("error creating Pushgateway message template: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return &amp;pushgatewaySender{
+                httpClient:    httpClient,
+                url:           parsedURL.String(),
+                instanceName:  config.InstanceName,
+                verbose:       config.Verbose,
+                notifySuccess: config.MachineNotifySuccess,
+                tmpl:          tmpl,
+                logger:        logger,
+        }, nil</span>
+}
+
+// createMessage returns a string containing the message text in Pushgateway-specific format.
+func (s *pushgatewaySender) createMessage(failedCount int) (string, error) <span class="cov8" title="1">{
+        var buf bytes.Buffer
+
+        err := s.tmpl.Execute(&amp;buf, messageData{FailedCount: failedCount})
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error executing Pushgateway message template: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return buf.String(), nil</span>
+}
+
+// Send pushes the results to Pushgateway.
+//
+// The first argument is needed to implement the MachineNotifier interface, however, it is ignored in favor of a custom message implementation via the createMessage method.
+func (s *pushgatewaySender) send(_ *Results, failedCount int) error <span class="cov8" title="1">{
+        // If no checks failed and success should not be notified, there is nothing to send
+        if failedCount == 0 &amp;&amp; !s.notifySuccess </span><span class="cov8" title="1">{
+                s.logger.Debug("no sockets failed, nothing will be sent to Pushgateway")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">msg, err := s.createMessage(failedCount)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">bodyReader := bytes.NewReader([]byte(msg))
+
+        formattedURL := s.url + "/metrics/job/" + jobName + "/instance/" + s.instanceName
+
+        res, err := handleSubmit(s.httpClient, http.MethodPut, formattedURL, bodyReader, withContentType("application/byte"))
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error pushing results to Pushgateway: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">err = handleRead(res, s.logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">s.logger.Info("results pushed to Pushgateway")
+
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package alert
+
+import (
+        "fmt"
+        "net/http"
+        "net/url"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+const (
+        baseURL              = "https://api.telegram.org"
+        telegramMessageTitle = "\U0001F4E1 &lt;b&gt;dish run results&lt;/b&gt;:" // 📡
+)
+
+type telegramSender struct {
+        httpClient    HTTPClient
+        chatID        string
+        token         string
+        verbose       bool
+        notifySuccess bool
+        logger        logger.Logger
+}
+
+func NewTelegramSender(httpClient HTTPClient, config *config.Config, logger logger.Logger) *telegramSender <span class="cov8" title="1">{
+        return &amp;telegramSender{
+                httpClient:    httpClient,
+                chatID:        config.TelegramChatID,
+                token:         config.TelegramBotToken,
+                verbose:       config.Verbose,
+                notifySuccess: config.TextNotifySuccess,
+                logger:        logger,
+        }
+}</span>
+
+func (s *telegramSender) send(rawMessage string, failedCount int) error <span class="cov8" title="1">{
+        // If no checks failed and success should not be notified, there is nothing to send
+        if failedCount == 0 &amp;&amp; !s.notifySuccess </span><span class="cov8" title="1">{
+                s.logger.Debug("no sockets failed, nothing will be sent to Telegram")
+
+                return nil
+        }</span>
+
+        // Construct the Telegram URL with params and the message
+        <span class="cov8" title="1">telegramURL := fmt.Sprintf("%s/bot%s/sendMessage", baseURL, s.token)
+
+        params := url.Values{}
+        params.Set("chat_id", s.chatID)
+        params.Set("disable_web_page_preview", "true")
+        params.Set("parse_mode", "HTML")
+        params.Set("text", FormatMessengerTextWithHeader(telegramMessageTitle, rawMessage))
+
+        fullURL := telegramURL + "?" + params.Encode()
+
+        res, err := handleSubmit(s.httpClient, http.MethodGet, fullURL, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error submitting Telegram alert: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">err = handleRead(res, s.logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">s.logger.Info("Telegram alert sent")
+
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package alert
+
+import (
+        "context"
+        "fmt"
+        "io"
+        "net/http"
+        "time"
+
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+// submitOptions holds optional parameters for submitting HTTP requests using handleSubmit.
+type submitOptions struct {
+        contentType string
+        headers     map[string]string
+}
+
+// withContentType sets the provided contentType as the value of the Content-Type header.
+func withContentType(contentType string) func(*submitOptions) <span class="cov8" title="1">{
+        return func(opts *submitOptions) </span><span class="cov8" title="1">{
+                opts.contentType = contentType
+        }</span>
+}
+
+// withHeader adds the provided key:value header pair to the request's HTTP headers.
+func withHeader(key string, value string) func(*submitOptions) <span class="cov8" title="1">{
+        return func(opts *submitOptions) </span><span class="cov8" title="1">{
+                if opts.headers == nil </span><span class="cov0" title="0">{
+                        opts.headers = make(map[string]string)
+                }</span>
+                <span class="cov8" title="1">opts.headers[key] = value</span>
+        }
+}
+
+// handleSubmit submits an HTTP request using the provided client and method to the specified url with the provided body (can be nil if no body is required) and returns the response.
+//
+// By default, the application/json Content-Type header is used. A different content type can be specified using the withContentType functional option.
+// Custom header key:value pairs can be specified using the withHeader functional option.
+func handleSubmit(client HTTPClient, method string, url string, body io.Reader, opts ...func(*submitOptions)) (*http.Response, error) <span class="cov8" title="1">{
+        // Default options
+        options := submitOptions{
+                contentType: "application/json",
+                headers:     make(map[string]string),
+        }
+
+        // Apply provided options, if any, to the defaults
+        for _, opt := range opts </span><span class="cov8" title="1">{
+                opt(&amp;options)
+        }</span>
+
+        <span class="cov8" title="1">ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+        defer cancel()
+
+        req, err := http.NewRequestWithContext(ctx, method, url, body)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">req.Header.Set("Content-Type", options.contentType)
+
+        // Apply provided custom headers, if any
+        for k, v := range options.headers </span><span class="cov8" title="1">{
+                req.Header.Set(k, v)
+        }</span>
+
+        <span class="cov8" title="1">res, err := client.Do(req)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+// handleRead reads an HTTP response, ensures the status code is within the expected &lt;200, 299&gt; range and if not, logs the response body.
+func handleRead(res *http.Response, logger logger.Logger) error <span class="cov8" title="1">{
+        defer func() </span><span class="cov8" title="1">{
+                if err := res.Body.Close(); err != nil </span><span class="cov0" title="0">{
+                        logger.Errorf("failed to close response body: %v", err)
+                }</span>
+        }()
+
+        <span class="cov8" title="1">if res.StatusCode &lt; http.StatusOK || res.StatusCode &gt;= http.StatusMultipleChoices </span><span class="cov8" title="1">{
+                body, err := io.ReadAll(res.Body)
+                if err != nil </span><span class="cov8" title="1">{
+                        logger.Errorf("error reading response body: %v", err)
+                }</span> else<span class="cov8" title="1"> {
+                        logger.Warnf("response from %s: %s", res.Request.URL, string(body))
+                }</span>
+
+                <span class="cov8" title="1">return fmt.Errorf("unexpected response code received (expected: 200-299, got: %d)", res.StatusCode)</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package alert
+
+import (
+        "fmt"
+        "net/url"
+        "slices"
+        "strings"
+)
+
+var defaultSchemes = []string{"http", "https"}
+
+// parseAndValidateURL parses and validates a URL with strict scheme requirements.
+// The supportedSchemes parameter allows customizing allowed protocols (defaults to HTTP/HTTPS if nil).
+func parseAndValidateURL(rawURL string, supportedSchemes []string) (*url.URL, error) <span class="cov8" title="1">{
+        if strings.TrimSpace(rawURL) == "" </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("URL cannot be empty")
+        }</span>
+
+        <span class="cov8" title="1">if supportedSchemes == nil </span><span class="cov8" title="1">{
+                supportedSchemes = defaultSchemes
+        }</span>
+
+        <span class="cov8" title="1">parsedURL, err := url.ParseRequestURI(rawURL)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("error parsing URL: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">switch </span>{
+        case parsedURL.Scheme == "":<span class="cov8" title="1">
+                return nil, fmt.Errorf("protocol must be specified in the provided URL (e.g. https://...)")</span>
+
+        case !slices.Contains(supportedSchemes, parsedURL.Scheme):<span class="cov8" title="1">
+                return nil, fmt.Errorf("unsupported protocol provided in URL: %s (supported protocols: %v)", parsedURL.Scheme, supportedSchemes)</span>
+
+        case parsedURL.Host == "":<span class="cov8" title="1">
+                return nil, fmt.Errorf("URL must contain a host")</span>
+        }
+
+        <span class="cov8" title="1">return parsedURL, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package alert
+
+import (
+        "bytes"
+        "encoding/json"
+        "fmt"
+        "net/http"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+type webhookSender struct {
+        httpClient    HTTPClient
+        url           string
+        verbose       bool
+        notifySuccess bool
+        logger        logger.Logger
+}
+
+func NewWebhookSender(httpClient HTTPClient, config *config.Config, logger logger.Logger) (*webhookSender, error) <span class="cov8" title="1">{
+        parsedURL, err := parseAndValidateURL(config.WebhookURL, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;webhookSender{
+                httpClient:    httpClient,
+                url:           parsedURL.String(),
+                verbose:       config.Verbose,
+                notifySuccess: config.MachineNotifySuccess,
+                logger:        logger,
+        }, nil</span>
+}
+
+func (s *webhookSender) send(m *Results, failedCount int) error <span class="cov8" title="1">{
+        // If no checks failed and success should not be notified, there is nothing to send
+        if failedCount == 0 &amp;&amp; !s.notifySuccess </span><span class="cov8" title="1">{
+                s.logger.Debug("no sockets failed, nothing will be sent to webhook")
+
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">jsonData, err := json.Marshal(m)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">bodyReader := bytes.NewReader(jsonData)
+
+        s.logger.Debugf("prepared webhook data: %s", string(jsonData))
+
+        res, err := handleSubmit(s.httpClient, http.MethodPost, s.url, bodyReader)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("error pushing results to webhook: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">err = handleRead(res, s.logger)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">s.logger.Info("results pushed to webhook")
+
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">// Package config provides access to configuration parameters
+// set via flags or args.
+package config
+
+import (
+        "errors"
+        "flag"
+        "fmt"
+)
+
+// Config holds the configuration parameters.
+type Config struct {
+        InstanceName         string
+        ApiHeaderName        string
+        ApiHeaderValue       string
+        ApiCacheSockets      bool
+        ApiCacheDirectory    string
+        ApiCacheTTLMinutes   uint
+        Source               string
+        Verbose              bool
+        PushgatewayURL       string
+        TelegramBotToken     string
+        TelegramChatID       string
+        TimeoutSeconds       uint
+        ApiURL               string
+        WebhookURL           string
+        TextNotifySuccess    bool
+        MachineNotifySuccess bool
+        DiscordBotToken      string
+        DiscordChannelID     string
+}
+
+const (
+        defaultInstanceName         = "generic-dish"
+        defaultApiHeaderName        = ""
+        defaultApiHeaderValue       = ""
+        defaultApiCacheSockets      = false
+        defaultApiCacheDir          = ".cache"
+        defaultApiCacheTTLMinutes   = 10
+        defaultVerbose              = false
+        defaultPushgatewayURL       = ""
+        defaultTelegramBotToken     = ""
+        defaultTelegramChatID       = ""
+        defaultTimeoutSeconds       = 10
+        defaultApiURL               = ""
+        defaultWebhookURL           = ""
+        defaultTextNotifySuccess    = false
+        defaultMachineNotifySuccess = false
+        defaultDiscordBotToken      = ""
+        defaultDiscordChannelID     = ""
+)
+
+// ErrNoSourceProvided is returned when no source of sockets is specified.
+var ErrNoSourceProvided = errors.New("no source provided")
+
+// defineFlags defines flags on the provided FlagSet. The values of the flags are stored in the provided Config when parsed.
+func defineFlags(fs *flag.FlagSet, cfg *Config) <span class="cov8" title="1">{
+        // System flags
+        fs.StringVar(&amp;cfg.InstanceName, "name", defaultInstanceName, "a string, dish instance name")
+        fs.UintVar(&amp;cfg.TimeoutSeconds, "timeout", defaultTimeoutSeconds, "an int, timeout in seconds for http and tcp calls")
+        fs.BoolVar(&amp;cfg.Verbose, "verbose", defaultVerbose, "a bool, console stdout logging toggle, output is colored unless disabled by NO_COLOR=true environment variable")
+
+        // Integration channels flags
+        //
+        // General:
+        fs.BoolVar(&amp;cfg.TextNotifySuccess, "textNotifySuccess", defaultTextNotifySuccess, "a bool, specifies whether successful checks with no failures should be reported to text channels")
+        fs.BoolVar(&amp;cfg.MachineNotifySuccess, "machineNotifySuccess", defaultMachineNotifySuccess, "a bool, specifies whether successful checks with no failures should be reported to machine channels")
+
+        // API socket source:
+        fs.StringVar(&amp;cfg.ApiHeaderName, "hname", defaultApiHeaderName, "a string, name of a custom additional header to be used when fetching and pushing results to the remote API (used mainly for auth purposes)")
+        fs.StringVar(&amp;cfg.ApiHeaderValue, "hvalue", defaultApiHeaderValue, "a string, value of the custom additional header to be used when fetching and pushing results to the remote API (used mainly for auth purposes)")
+        fs.BoolVar(&amp;cfg.ApiCacheSockets, "cache", defaultApiCacheSockets, "a bool, specifies whether to cache the socket list fetched from the remote API source")
+        fs.StringVar(&amp;cfg.ApiCacheDirectory, "cacheDir", defaultApiCacheDir, "a string, specifies the directory used to cache the socket list fetched from the remote API source")
+        fs.UintVar(&amp;cfg.ApiCacheTTLMinutes, "cacheTTL", defaultApiCacheTTLMinutes, "an int, time duration (in minutes) for which the cached list of sockets is valid")
+
+        // Pushgateway:
+        fs.StringVar(&amp;cfg.PushgatewayURL, "target", defaultPushgatewayURL, "a string, result update path/URL to pushgateway, plaintext/byte output")
+
+        // Telegram:
+        fs.StringVar(&amp;cfg.TelegramBotToken, "telegramBotToken", defaultTelegramBotToken, "a string, Telegram bot private token")
+        fs.StringVar(&amp;cfg.TelegramChatID, "telegramChatID", defaultTelegramChatID, "a string, Telegram chat/channel ID")
+
+        // API for pushing results:
+        fs.StringVar(&amp;cfg.ApiURL, "updateURL", defaultApiURL, "a string, API endpoint URL for pushing results")
+
+        // Webhooks:
+        fs.StringVar(&amp;cfg.WebhookURL, "webhookURL", defaultWebhookURL, "a string, URL of webhook endpoint")
+
+        // Discord:
+        fs.StringVar(&amp;cfg.DiscordBotToken, "discordBotToken", defaultDiscordBotToken, "a string, Discord bot token")
+        fs.StringVar(&amp;cfg.DiscordChannelID, "discordChannelId", defaultDiscordChannelID, "a string, Discord channel ID")
+}</span>
+
+// NewConfig returns a new instance of Config.
+//
+// If a flag is used for a supported config parameter, the config parameter's value is set according to the provided flag. Otherwise, a default value is used for the given parameter.
+func NewConfig(fs *flag.FlagSet, args []string) (*Config, error) <span class="cov8" title="1">{
+        if fs == nil </span><span class="cov8" title="1">{
+                // fs = flag.CommandLine
+                return nil, fmt.Errorf("flagset argument cannot be nil")
+        }</span>
+
+        <span class="cov8" title="1">cfg := &amp;Config{
+                InstanceName:       defaultInstanceName,
+                ApiHeaderName:      defaultApiHeaderName,
+                ApiHeaderValue:     defaultApiHeaderValue,
+                ApiCacheSockets:    defaultApiCacheSockets,
+                ApiCacheDirectory:  defaultApiCacheDir,
+                ApiCacheTTLMinutes: defaultApiCacheTTLMinutes,
+                Verbose:            defaultVerbose,
+                PushgatewayURL:     defaultPushgatewayURL,
+                TelegramBotToken:   defaultTelegramBotToken,
+                TelegramChatID:     defaultTelegramChatID,
+                TimeoutSeconds:     defaultTimeoutSeconds,
+                ApiURL:             defaultApiURL,
+                WebhookURL:         defaultWebhookURL,
+                DiscordBotToken:    defaultDiscordBotToken,
+                DiscordChannelID:   defaultDiscordChannelID,
+        }
+
+        defineFlags(fs, cfg)
+
+        if err := fs.Parse(args); err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("error parsing flags: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">parsedArgs := fs.Args()
+
+        // If no source is provided, return an error
+        if len(parsedArgs) == 0 </span><span class="cov8" title="1">{
+                return nil, ErrNoSourceProvided
+        }</span>
+        // Otherwise, store the source in the config
+        <span class="cov8" title="1">cfg.Source = parsedArgs[0]
+
+        return cfg, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">package logger
+
+import (
+        "fmt"
+        "io"
+        "log"
+        "os"
+)
+
+// consoleLogger logs to the output provided when instantiating it via NewConsoleLogger.
+type consoleLogger struct {
+        stdLogger  *log.Logger
+        logLevel   logLevel
+        withColors bool
+}
+
+var defaultOut = os.Stderr
+
+// NewConsoleLogger creates a new ConsoleLogger instance logging to the provided output.
+// If the output is not specified (nil), it logs to stderr by default.
+//
+// If verbose is true, log level is set to TRACE (otherwise to INFO).
+func NewConsoleLogger(verbose bool, out io.Writer) *consoleLogger <span class="cov8" title="1">{
+        if out == nil </span><span class="cov8" title="1">{
+                out = defaultOut
+        }</span>
+
+        <span class="cov8" title="1">l := &amp;consoleLogger{
+                stdLogger:  log.New(out, "", log.LstdFlags),
+                withColors: os.Getenv("NO_COLOR") != "true" &amp;&amp; verbose,
+        }
+
+        l.logLevel = INFO
+        if verbose </span><span class="cov8" title="1">{
+                l.logLevel = TRACE
+        }</span>
+
+        <span class="cov8" title="1">return l</span>
+}
+
+// log prints a message if the current log level allows it.
+// It adds the passed prefix and formats the output if a format string is passed.
+func (l *consoleLogger) log(level logLevel, prefix string, format string, v ...any) <span class="cov8" title="1">{
+        if l.logLevel &gt; level </span><span class="cov8" title="1">{
+                return
+        }</span>
+
+        <span class="cov8" title="1">msg := prefix + fmt.Sprint(v...)
+        if format != "" </span><span class="cov8" title="1">{
+                msg = prefix + fmt.Sprintf(format, v...)
+        }</span>
+
+        <span class="cov8" title="1">l.stdLogger.Print(msg)
+
+        if level == PANIC </span><span class="cov8" title="1">{
+                panic(msg)</span>
+        }
+}
+
+func (l *consoleLogger) Trace(v ...any) <span class="cov8" title="1">{
+        l.log(TRACE, TRACE.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Tracef(f string, v ...any) <span class="cov8" title="1">{
+        l.log(TRACE, TRACE.Prefix(l.withColors), f, v...)
+}</span>
+
+func (l *consoleLogger) Debug(v ...any) <span class="cov8" title="1">{
+        l.log(DEBUG, DEBUG.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Debugf(f string, v ...any) <span class="cov8" title="1">{
+        l.log(DEBUG, DEBUG.Prefix(l.withColors), f, v...)
+}</span>
+
+func (l *consoleLogger) Info(v ...any) <span class="cov8" title="1">{
+        l.log(INFO, INFO.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Infof(f string, v ...any) <span class="cov8" title="1">{
+        l.log(INFO, INFO.Prefix(l.withColors), f, v...)
+}</span>
+
+func (l *consoleLogger) Warn(v ...any) <span class="cov8" title="1">{
+        l.log(WARN, WARN.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Warnf(f string, v ...any) <span class="cov8" title="1">{
+        l.log(WARN, WARN.Prefix(l.withColors), f, v...)
+}</span>
+
+func (l *consoleLogger) Error(v ...any) <span class="cov8" title="1">{
+        l.log(ERROR, ERROR.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Errorf(f string, v ...any) <span class="cov8" title="1">{
+        l.log(ERROR, ERROR.Prefix(l.withColors), f, v...)
+}</span>
+
+func (l *consoleLogger) Panic(v ...any) <span class="cov8" title="1">{
+        l.log(PANIC, PANIC.Prefix(l.withColors), "", v...)
+}</span>
+
+func (l *consoleLogger) Panicf(f string, v ...any) <span class="cov8" title="1">{
+        l.log(PANIC, PANIC.Prefix(l.withColors), f, v...)
+}</span>
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">// Package logger provides a logging interface and implementations for formatted log output.
+package logger
+
+import "fmt"
+
+// LogLevel specifies a level from which logs are printed.
+type logLevel int32
+
+const (
+        TRACE logLevel = iota
+        DEBUG
+        INFO
+        WARN
+        ERROR
+        PANIC
+)
+
+const logPrefixFormat = "%s[ %s ]%s: "
+
+var logColors = map[logLevel]string{
+        TRACE: "\033[34m", // Blue
+        DEBUG: "\033[36m", // Cyan
+        INFO:  "\033[32m", // Green
+        WARN:  "\033[33m", // Yellow
+        ERROR: "\033[31m", // Red
+        PANIC: "\033[35m", // Magenta
+}
+
+var logLabel = map[logLevel]string{
+        TRACE: "TRACE",
+        DEBUG: "DEBUG",
+        INFO:  "INFO",
+        WARN:  "WARN",
+        ERROR: "ERROR",
+        PANIC: "PANIC",
+}
+
+func (l logLevel) Color() string <span class="cov8" title="1">{
+        if color, exists := logColors[l]; exists </span><span class="cov8" title="1">{
+                return color
+        }</span>
+        <span class="cov8" title="1">return "\033[0m"</span> // Default color (reset)
+}
+
+func (l logLevel) Prefix(withColor bool) string <span class="cov8" title="1">{
+        label, labelExists := logLabel[l]
+
+        if !labelExists </span><span class="cov8" title="1">{
+                return "[ UNKNOWN ]: "
+        }</span>
+
+        <span class="cov8" title="1">colorStart, colorReset := "", ""
+        if withColor </span><span class="cov8" title="1">{
+                colorStart = l.Color()
+                colorReset = "\033[0m"
+        }</span>
+
+        <span class="cov8" title="1">return fmt.Sprintf(logPrefixFormat, colorStart, label, colorReset)</span>
+}
+
+// Logger interface defines methods for logging at various levels.
+type Logger interface {
+        Trace(v ...any)
+        Tracef(format string, v ...any)
+        Debug(v ...any)
+        Debugf(format string, v ...any)
+        Info(v ...any)
+        Infof(format string, v ...any)
+        Warn(v ...any)
+        Warnf(format string, v ...any)
+        Error(v ...any)
+        Errorf(format string, v ...any)
+        Panic(v ...any)
+        Panicf(format string, v ...any)
+}
+</pre>
+		
+		<pre class="file" id="file16" style="display: none">// Package netrunner provides functionality for checking the availability of sockets and/or endpoints.
+// It provides tcpRunner, httpRunner and icmpRunner structs implementing the NetRunner interface, which can be used to
+// run checks on the provided targets.
+package netrunner
+
+import (
+        "context"
+        "fmt"
+        "net"
+        "net/http"
+        "regexp"
+        "slices"
+        "strconv"
+        "sync"
+        "time"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+        "go.vxn.dev/dish/pkg/socket"
+)
+
+const agentVersion = "1.12"
+
+// RunSocketTest is intended to be invoked in a separate goroutine.
+// It runs a test for the given socket and sends the result through the given channel.
+// If the test fails to start, the error is logged to STDOUT and no result is
+// sent. On return, Done() is called on the WaitGroup and the channel is closed.
+func RunSocketTest(sock socket.Socket, out chan&lt;- socket.Result, wg *sync.WaitGroup, cfg *config.Config, logger logger.Logger) <span class="cov8" title="1">{
+        defer wg.Done()
+        defer close(out)
+
+        ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.TimeoutSeconds)*time.Second)
+        defer cancel()
+
+        runner, err := NewNetRunner(sock, logger)
+        if err != nil </span><span class="cov0" title="0">{
+                logger.Errorf("failed to test socket: %v", err.Error())
+                return
+        }</span>
+
+        <span class="cov8" title="1">out &lt;- runner.RunTest(ctx, sock)</span>
+}
+
+// NetRunner is used to run tests for a socket.
+type NetRunner interface {
+        RunTest(ctx context.Context, sock socket.Socket) socket.Result
+}
+
+// NewNetRunner determines the protocol used for the socket test and creates a
+// new NetRunner for it.
+//
+// Rules for the test method determination (first matching rule applies):
+//   - If socket.Host starts with 'http://' or 'https://', a HTTP runner is returned.
+//   - If socket.Port is between 1 and 65535, a TCP runner is returned.
+//   - If socket.Host is not empty, an ICMP runner is returned.
+//   - If none of the above conditions are met, a non-nil error is returned.
+func NewNetRunner(sock socket.Socket, logger logger.Logger) (NetRunner, error) <span class="cov8" title="1">{
+        exp, err := regexp.Compile("^(http|https)://")
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("regex compilation failed: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if exp.MatchString(sock.Host) </span><span class="cov8" title="1">{
+                return &amp;httpRunner{client: &amp;http.Client{}, logger: logger}, nil
+        }</span>
+
+        <span class="cov8" title="1">if sock.Port &gt;= 1 &amp;&amp; sock.Port &lt;= 65535 </span><span class="cov8" title="1">{
+                return &amp;tcpRunner{logger: logger}, nil
+        }</span>
+
+        <span class="cov8" title="1">if sock.Host != "" </span><span class="cov8" title="1">{
+                return &amp;icmpRunner{logger: logger}, nil
+        }</span>
+
+        <span class="cov8" title="1">return nil, fmt.Errorf("no protocol could be determined from the socket %s", sock.ID)</span>
+}
+
+type tcpRunner struct {
+        logger logger.Logger
+}
+
+// RunTest is used to test TCP sockets. It opens a TCP connection with the given socket.
+// The test passes if the connection is successfully opened with no errors.
+func (runner *tcpRunner) RunTest(ctx context.Context, sock socket.Socket) socket.Result <span class="cov8" title="1">{
+        endpoint := net.JoinHostPort(sock.Host, strconv.Itoa(sock.Port))
+
+        runner.logger.Debug("TCP runner: connect: " + endpoint)
+
+        d := net.Dialer{}
+
+        conn, err := d.DialContext(ctx, "tcp", endpoint)
+        if err != nil </span><span class="cov8" title="1">{
+                return socket.Result{Socket: sock, Error: err, Passed: false}
+        }</span>
+
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if err := conn.Close(); err != nil </span><span class="cov0" title="0">{
+                        runner.logger.Errorf(
+                                "failed to close TCP connection to %s: %v",
+                                endpoint, err,
+                        )
+                }</span>
+        }()
+
+        <span class="cov8" title="1">return socket.Result{Socket: sock, Passed: true}</span>
+}
+
+type httpRunner struct {
+        client *http.Client
+        logger logger.Logger
+}
+
+// RunTest is used to test HTTP/S endpoints exclusively. It executes a HTTP GET
+// request to the given socket. The test passes if the request did not end with
+// an error and the response status matches the expected HTTP codes.
+func (runner *httpRunner) RunTest(ctx context.Context, sock socket.Socket) socket.Result <span class="cov8" title="1">{
+        url := sock.Host + ":" + strconv.Itoa(sock.Port) + sock.PathHTTP
+
+        runner.logger.Debug("HTTP runner: connect:", url)
+
+        req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Passed: false, Error: err}
+        }</span>
+        <span class="cov8" title="1">req.Header.Set("User-Agent", fmt.Sprintf("dish/%s", agentVersion))
+
+        resp, err := runner.client.Do(req)
+        if err != nil </span><span class="cov8" title="1">{
+                return socket.Result{Socket: sock, Passed: false, Error: err}
+        }</span>
+
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if cerr := resp.Body.Close(); cerr != nil </span><span class="cov0" title="0">{
+                        runner.logger.Errorf("failed to close body for %v", cerr)
+                }</span>
+        }()
+
+        <span class="cov8" title="1">if !slices.Contains(sock.ExpectedHTTPCodes, resp.StatusCode) </span><span class="cov8" title="1">{
+                err = fmt.Errorf("expected codes: %v, got %d", sock.ExpectedHTTPCodes, resp.StatusCode)
+        }</span>
+
+        <span class="cov8" title="1">return socket.Result{
+                Socket:       sock,
+                Passed:       slices.Contains(sock.ExpectedHTTPCodes, resp.StatusCode),
+                ResponseCode: resp.StatusCode,
+                Error:        err,
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">//go:build linux || darwin
+
+package netrunner
+
+import (
+        "bytes"
+        "context"
+        "encoding/binary"
+        "errors"
+        "fmt"
+        "net"
+        "runtime"
+        "syscall"
+        "time"
+
+        "go.vxn.dev/dish/pkg/logger"
+        "go.vxn.dev/dish/pkg/socket"
+)
+
+type ICMPType int
+
+const (
+        echoReply   ICMPType = 0
+        echoRequest ICMPType = 8
+)
+
+const (
+        ipStripHdr = 23
+        testID     = 0x1234
+        testSeq    = 0x0001
+)
+
+type icmpRunner struct {
+        logger logger.Logger
+}
+
+// RunTest is used to test ICMP sockets. It sends an ICMP Echo Request to the given socket using
+// non-privileged ICMP and verifies the reply. The test passes if the reply has the same payload
+// as the request. Returns an error if the socket host cannot be resolved to an IPv4 address. If
+// the host resolves to more than one address, only the first one is used.
+func (runner *icmpRunner) RunTest(ctx context.Context, sock socket.Socket) socket.Result <span class="cov8" title="1">{
+        runner.logger.Debugf("Resolving host '%s' to an IP address", sock.Host)
+
+        addr, err := net.DefaultResolver.LookupIPAddr(ctx, sock.Host)
+        if err != nil </span><span class="cov8" title="1">{
+                return socket.Result{Socket: sock, Error: fmt.Errorf("failed to resolve socket host: %w", err)}
+        }</span>
+
+        <span class="cov8" title="1">ip := addr[0].IP.To4()
+        if ip == nil </span><span class="cov8" title="1">{
+                return socket.Result{Socket: sock, Error: errors.New("not a valid IPv4 address")}
+        }</span>
+
+        <span class="cov8" title="1">sockAddr := &amp;syscall.SockaddrInet4{Addr: [4]byte(ip)}
+
+        // When using ICMP over DGRAM, Linux Kernel automatically sets (overwrites) and
+        // validates the id, seq and checksum of each incoming and outgoing ICMP message.
+        // This is largely non-documented in the linux man pages. The closest I found is:
+        // - (Linux news) lwn.net/Articles/420800/
+        // - (MacOS man) https://www.manpagez.com/man/4/icmp/
+        // - (Third-party article) https://inc0x0.com/icmp-ip-packets-ping-manually-create-and-send-icmp-ip-packets/
+        // "[...] most Linux systems use a unique identifier for every ping process, and sequence
+        // number is an increasing number within that process. Windows uses a fixed identifier, which
+        // varies between Windows versions, and a sequence number that is only reset at boot time."
+        sysSocket, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM, syscall.IPPROTO_ICMP)
+        if err != nil </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: fmt.Errorf("failed to create a non-privileged icmp socket: %w", err)}
+        }</span>
+
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{
+                if cerr := syscall.Close(sysSocket); cerr != nil </span><span class="cov0" title="0">{
+                        runner.logger.Errorf(
+                                "error closing ICMP socket (fd %d) for %s:%d: %v",
+                                sysSocket, sock.Host, sock.Port, cerr,
+                        )
+                }</span>
+        }()
+
+        <span class="cov8" title="1">if runtime.GOOS == "darwin" </span><span class="cov0" title="0">{
+                if err := syscall.SetsockoptInt(sysSocket, syscall.IPPROTO_IP, ipStripHdr, 1); err != nil </span><span class="cov0" title="0">{
+                        return socket.Result{Socket: sock, Error: fmt.Errorf("failed to set ip strip header: %w", err)}
+                }</span>
+        }
+
+        <span class="cov8" title="1">if d, ok := ctx.Deadline(); ok </span><span class="cov8" title="1">{
+                // Set a socket receive timeout.
+                t := syscall.NsecToTimeval(time.Until(d).Nanoseconds())
+                if err := syscall.SetsockoptTimeval(sysSocket, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &amp;t); err != nil </span><span class="cov0" title="0">{
+                        return socket.Result{Socket: sock, Error: fmt.Errorf("failed to set a timeout on a non-privileged icmp socket: %w", err)}
+                }</span>
+        }
+
+        <span class="cov8" title="1">payload := []byte("ICMP echo")
+
+        // ICMP Header size is 8 bytes.
+        reqBuf := make([]byte, 8+len(payload))
+
+        // ICMP Header.
+        // ID, Seq and Checksum are filled in automatically by the kernel on linux machines, not on darwin ipv4
+        reqBuf[0] = byte(echoRequest) // Type: Echo
+        copy(reqBuf[8:], payload)
+
+        // Set the ID, Seq and Checksum for the darwin based machines
+        if runtime.GOOS == "darwin" </span><span class="cov0" title="0">{
+                binary.BigEndian.PutUint16(reqBuf[4:6], testID)
+                binary.BigEndian.PutUint16(reqBuf[6:8], testSeq)
+                csum := checksum(reqBuf)
+                reqBuf[2] ^= byte(csum)
+                reqBuf[3] ^= byte(csum &gt;&gt; 8)
+        }</span>
+
+        <span class="cov8" title="1">runner.logger.Debug("ICMP runner: send to " + ip.String())
+
+        if err := syscall.Sendto(sysSocket, reqBuf, 0, sockAddr); err != nil </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: fmt.Errorf("failed to send an echo request: %w", err)}
+        }</span>
+
+        // Maximum Transmission Unit (MTU) equals 1500 bytes.
+        // Recvfrom before writing to the buffer, checks its length (not capacity).
+        // If the length of the buffer is too small to fit the data then it's silently truncated.
+        <span class="cov8" title="1">replyBuf := make([]byte, 1500)
+
+        runner.logger.Debug("ICMP runner: recv from " + ip.String())
+
+        n, _, err := syscall.Recvfrom(sysSocket, replyBuf, 0)
+        if err != nil </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: fmt.Errorf("failed to receive a reply from a socket: %w", err)}
+        }</span>
+
+        <span class="cov8" title="1">if n &lt; 8 </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: fmt.Errorf("reply is too short: received %d bytes ", n)}
+        }</span>
+
+        <span class="cov8" title="1">if replyBuf[0] != byte(echoReply) </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: errors.New("received unexpected reply type")}
+        }</span>
+
+        <span class="cov8" title="1">if !bytes.Equal(reqBuf[8:], replyBuf[8:n]) </span><span class="cov0" title="0">{
+                return socket.Result{Socket: sock, Error: errors.New("failed to validate echo reply: payloads are not equal")}
+        }</span>
+
+        <span class="cov8" title="1">return socket.Result{Socket: sock, Passed: true}</span>
+}
+
+// checksum calculates the internet checksum for the given byte slice.
+// This function was taken from the x/net/icmp package, which is not available in the standard library.
+// https://godoc.org/golang.org/x/net/icmp
+func checksum(b []byte) uint16 <span class="cov8" title="1">{
+        csumcv := len(b) - 1 // checksum coverage
+        s := uint32(0)
+        for i := 0; i &lt; csumcv; i += 2 </span><span class="cov8" title="1">{
+                s += uint32(b[i+1])&lt;&lt;8 | uint32(b[i])
+        }</span>
+        <span class="cov8" title="1">if csumcv&amp;1 == 0 </span><span class="cov8" title="1">{
+                s += uint32(b[csumcv])
+        }</span>
+        <span class="cov8" title="1">s = s&gt;&gt;16 + s&amp;0xffff
+        s = s + s&gt;&gt;16
+        return ^uint16(s)</span>
+}
+</pre>
+		
+		<pre class="file" id="file18" style="display: none">package socket
+
+import (
+        "crypto/sha1"
+        "encoding/hex"
+        "errors"
+        "io"
+        "os"
+        "path/filepath"
+        "time"
+)
+
+var ErrExpiredCache error = errors.New("cache file for this source is outdated")
+
+// hashUrlToFilePath hashes given URL to create cache file path.
+func hashUrlToFilePath(url string, cacheDir string) string <span class="cov8" title="1">{
+        hash := sha1.Sum([]byte(url))
+        filename := hex.EncodeToString(hash[:]) + ".json"
+        return filepath.Join(cacheDir, filename)
+}</span>
+
+// saveSocketsToCache caches socket data to specified file in cache directory.
+func saveSocketsToCache(filePath string, cacheDir string, data []byte) error <span class="cov8" title="1">{
+        // Make sure that cache directory exists
+        if err := os.MkdirAll(cacheDir, 0o600); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return os.WriteFile(filePath, data, 0o600)</span>
+}
+
+// loadCachedSockets checks whether the cache is valid (not expired) and the returns the data stream and ModTime of the cache.
+func loadCachedSockets(filePath string, cacheTTL uint) (io.ReadCloser, time.Time, error) <span class="cov8" title="1">{
+        info, err := os.Stat(filePath)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, time.Time{}, err
+        }</span>
+
+        <span class="cov8" title="1">reader, err := os.Open(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, time.Time{}, err
+        }</span>
+
+        <span class="cov8" title="1">cacheTime := info.ModTime()
+        if time.Since(cacheTime) &gt; time.Duration(cacheTTL)*time.Minute </span><span class="cov8" title="1">{
+                return reader, cacheTime, ErrExpiredCache
+        }</span>
+
+        <span class="cov8" title="1">return reader, cacheTime, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">package socket
+
+import (
+        "bytes"
+        "errors"
+        "fmt"
+        "io"
+        "net/http"
+        "os"
+        "time"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+// fetchHandler provides methods to fetch sockets either from a file or from a remote API source.
+type fetchHandler struct {
+        logger logger.Logger
+}
+
+// NewFetchHandler creates a new instance of fetchHandler.
+func NewFetchHandler(l logger.Logger) *fetchHandler <span class="cov8" title="1">{
+        return &amp;fetchHandler{
+                logger: l,
+        }
+}</span>
+
+// fetchSocketsFromFile opens a file and returns [io.ReadCloser] for reading from the stream.
+func (f *fetchHandler) fetchSocketsFromFile(config *config.Config) (io.ReadCloser, error) <span class="cov8" title="1">{
+        file, err := os.Open(config.Source)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">f.logger.Debugf("fetching sockets from file (%s)", config.Source)
+
+        return file, nil</span>
+}
+
+// copyBody copies the provided response body to the provided buffer. The body is closed.
+func (f *fetchHandler) copyBody(body io.ReadCloser, buf *bytes.Buffer) (err error) <span class="cov8" title="1">{
+        defer func() </span><span class="cov8" title="1">{
+                if cerr := body.Close(); cerr != nil </span><span class="cov0" title="0">{
+                        cerr = fmt.Errorf("close error: %w", cerr)
+                        err = errors.Join(cerr, err)
+                }</span>
+        }()
+
+        <span class="cov8" title="1">_, err = buf.ReadFrom(body)
+        return err</span>
+}
+
+// fetchSocketsFromRemote loads the sockets to be monitored from a remote RESTful API endpoint. It returns the response body implementing [io.ReadCloser] for reading from and closing the stream.
+//
+// It uses a local cache if enabled and falls back to the network if the cache is not present or expired. If the network request fails and expired cache is available, it will be used.
+//
+// The url parameter must be a complete URL to a remote http/s server, including:
+//   - Scheme (http:// or https://)
+//   - Host (domain or IP)
+//   - Optional port
+//   - Optional path
+//   - Optional query parameters
+//
+// Example url: http://api.example.com:5569/stream?query=variable
+func (f *fetchHandler) fetchSocketsFromRemote(config *config.Config) (io.ReadCloser, error) <span class="cov8" title="1">{
+        cacheFilePath := hashUrlToFilePath(config.Source, config.ApiCacheDirectory)
+
+        // If we do not want to cache sockets to the file, fetch from network
+        if !config.ApiCacheSockets </span><span class="cov8" title="1">{
+                return f.loadFreshSockets(config)
+        }</span>
+
+        // If cache is enabled, try to load sockets from it first
+        <span class="cov8" title="1">cachedReader, cacheTime, err := loadCachedSockets(cacheFilePath, config.ApiCacheTTLMinutes)
+        // If cache is expired or fails to load, attempt to fetch fresh sockets
+        if err != nil </span><span class="cov8" title="1">{
+                f.logger.Warnf("cache unavailable for URL: %s (reason: %v); attempting network fetch", config.Source, err)
+
+                // Fetch fresh sockets from network
+                respBody, fetchErr := f.loadFreshSockets(config)
+                if fetchErr != nil </span><span class="cov8" title="1">{
+                        // If the fetch fails and expired cache is not available, return the fetch error
+                        if err != ErrExpiredCache </span><span class="cov8" title="1">{
+                                return nil, fetchErr
+                        }</span>
+                        // If the fetch fails and expired cache is available, return the expired cache and log a warning
+                        <span class="cov0" title="0">f.logger.Errorf("fetching socket list from remote API at %s failed: %v.", config.Source, fetchErr)
+                        f.logger.Warnf("using expired cache from %s", cacheTime.Format(time.RFC3339))
+
+                        return cachedReader, nil</span>
+                } else<span class="cov8" title="1"> {
+                        f.logger.Infof("socket list fetched from %s", config.Source)
+                }</span>
+
+                <span class="cov8" title="1">var buf bytes.Buffer
+                err = f.copyBody(respBody, &amp;buf)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, fmt.Errorf("failed to copy response body: %w", err)
+                }</span>
+
+                <span class="cov8" title="1">if err := saveSocketsToCache(cacheFilePath, config.ApiCacheDirectory, buf.Bytes()); err != nil </span><span class="cov0" title="0">{
+                        f.logger.Warnf("failed to save fetched sockets to cache: %v", err)
+                }</span>
+
+                <span class="cov8" title="1">return io.NopCloser(bytes.NewReader(buf.Bytes())), nil</span>
+        }
+
+        // Cache is valid (not expired, no error from file read)
+        <span class="cov0" title="0">f.logger.Info("socket list fetched from cache")
+        return cachedReader, err</span>
+}
+
+// loadFreshSockets fetches fresh sockets from the remote source.
+func (f *fetchHandler) loadFreshSockets(config *config.Config) (io.ReadCloser, error) <span class="cov8" title="1">{
+        req, err := http.NewRequest(http.MethodGet, config.Source, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">client := &amp;http.Client{}
+        req.Header.Set("Content-Type", "application/json")
+
+        if config.ApiHeaderName != "" &amp;&amp; config.ApiHeaderValue != "" </span><span class="cov8" title="1">{
+                req.Header.Set(config.ApiHeaderName, config.ApiHeaderValue)
+        }</span>
+
+        <span class="cov8" title="1">resp, err := client.Do(req)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("network request failed: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if resp.StatusCode != http.StatusOK </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("failed to fetch sockets from remote source --- got %d (%s)", resp.StatusCode, resp.Status)
+        }</span>
+
+        <span class="cov8" title="1">return resp.Body, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">// Package socket provides functionality related to handling sockets, which is a structure
+// representing the target endpoint/socket to be checked.
+package socket
+
+import (
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+
+        "go.vxn.dev/dish/pkg/config"
+        "go.vxn.dev/dish/pkg/logger"
+)
+
+type Result struct {
+        Socket       Socket
+        Passed       bool
+        ResponseCode int
+        Error        error
+}
+
+type SocketList struct {
+        Sockets []Socket `json:"sockets"`
+}
+
+type Socket struct {
+        // ID is an unique identifier of such socket.
+        ID string `json:"id"`
+
+        // Socket name, unique identificator, snake_cased.
+        Name string `json:"socket_name"`
+
+        // Remote endpoint hostname or URL.
+        Host string `json:"host_name"`
+
+        // Remote port to assemble a socket.
+        Port int `json:"port_tcp"`
+
+        // HTTP Status Codes expected when giving the endpoint a HEAD/GET request.
+        ExpectedHTTPCodes []int `json:"expected_http_code_array"`
+
+        // HTTP Path to test on Host.
+        PathHTTP string `json:"path_http"`
+}
+
+// PrintSockets prints SocketList.
+func PrintSockets(list *SocketList, logger logger.Logger) <span class="cov8" title="1">{
+        logger.Debug("loaded sockets:")
+        for _, socket := range list.Sockets </span><span class="cov8" title="1">{
+                logger.Debugf("Host: %s, Port: %d, ExpectedHTTPCodes: %v", socket.Host, socket.Port, socket.ExpectedHTTPCodes)
+        }</span>
+}
+
+// LoadSocketList decodes a JSON encoded SocketList from the provided io.ReadCloser.
+func LoadSocketList(reader io.ReadCloser) (list *SocketList, err error) <span class="cov8" title="1">{
+        // defer a closure that appends a Close() error to the returned err
+        defer func() </span><span class="cov8" title="1">{
+                if cerr := reader.Close(); cerr != nil </span><span class="cov0" title="0">{
+                        cerr = fmt.Errorf("close error: %w", cerr)
+                        err = errors.Join(cerr, err)
+                }</span>
+        }()
+
+        <span class="cov8" title="1">list = new(SocketList)
+        if err = json.NewDecoder(reader).Decode(list); err != nil </span><span class="cov8" title="1">{
+                err = fmt.Errorf("error decoding sockets JSON: %w", err)
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return list, nil</span>
+}
+
+// FetchSocketList fetches the list of sockets to be checked. 'input' should be a string like '/path/filename.json', or an HTTP URL string.
+func FetchSocketList(config *config.Config, logger logger.Logger) (*SocketList, error) <span class="cov8" title="1">{
+        var reader io.ReadCloser
+        var err error
+
+        fetchHandler := NewFetchHandler(logger)
+        if IsFilePath(config.Source) </span><span class="cov8" title="1">{
+                reader, err = fetchHandler.fetchSocketsFromFile(config)
+        }</span> else<span class="cov8" title="1"> {
+                reader, err = fetchHandler.fetchSocketsFromRemote(config)
+        }</span>
+
+        <span class="cov8" title="1">if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return LoadSocketList(reader)</span>
+}
+</pre>
+		
+		<pre class="file" id="file21" style="display: none">package socket
+
+import "regexp"
+
+// IsFilePath checks whether input is a file path or URL.
+func IsFilePath(source string) bool <span class="cov8" title="1">{
+        matched, _ := regexp.MatchString("^(http|https)://", source)
+        return !matched
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
